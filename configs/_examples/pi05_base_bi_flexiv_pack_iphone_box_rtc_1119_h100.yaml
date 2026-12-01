@@ -17,13 +17,13 @@ weight_loader:
 ema_decay: null
 data:
   type: LeRobotBiFlexivDataConfig
-  repo_id: Xense/pack_iphone_box_1119_taccap_rs00_subtask
+  repo_id: Xense/pack_iphone_box_1119_taccap_rs00_unified
   base_config:
-    dataset_root: /root/localstorage/hf_cache/lerobot/Xense/pack_iphone_box_1119_taccap_rs00_subtask
+    dataset_root: /root/localstorage/atticux/datasets/Xense/pack_iphone_box_1119_taccap_rs00_unified
     tactile: false
     prompt_from_task: true
     state_dropout_prob: 0.25
-  default_prompt: Place the paper insert into the box. Place the iPhone into the box with the camera facing up. Close the box lid.
+  default_prompt: Place the paper insert into the box. Place the iPhone into the box with the camera facing up. Place the box lid next to the box. Flip the box lid onto the box. Close the box lid.
 batch_size: 256
 num_workers: 64
 num_train_steps: 40000
