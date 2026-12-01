@@ -17,9 +17,9 @@ weight_loader:
 ema_decay: null
 data:
   type: LeRobotBiFlexivDataConfig
-  repo_id: Xense/pack_iphone_box_1119
+  repo_id: Xense/pack_iphone_box_1119_taccap_rs00_subtask
   base_config:
-    dataset_root: /root/localstorage/hf_cache/lerobot/Xense/pack_iphone_box_1119
+    dataset_root: /root/localstorage/hf_cache/lerobot/Xense/pack_iphone_box_1119_taccap_rs00_subtask
     tactile: false
     prompt_from_task: true
     state_dropout_prob: 0.25
