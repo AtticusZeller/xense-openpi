@@ -64,6 +64,7 @@ import signal
 import threading
 from typing import override
 
+from lerobot.robots.bi_flexiv_rizon4_rt.config_bi_flexiv_rizon4_rt import BiFlexivRizon4RTConfig
 from lerobot.teleoperators.bi_pico4 import BiPico4
 from lerobot.teleoperators.bi_pico4.config_bi_pico4 import BiPico4Config
 from lerobot.utils.robot_utils import get_logger
@@ -89,7 +90,7 @@ logger = get_logger("BiFlexivRizon4RTMain")
 RUNS_DIR = pathlib.Path(__file__).parent / "runs"
 
 # Action dimension labels for dry-run logging
-_ACTION_LABELS = [
+ACTION_LABELS = [
     "left_tcp.x",
     "left_tcp.y",
     "left_tcp.z",
@@ -148,7 +149,7 @@ class DryRunEnvironmentWrapper(_environment.Environment):
             logger.info(f"\n{'─' * 80}")
             logger.info(f"Step {self._step_count} - policy action (20D Cartesian):")
             logger.info(f"{'─' * 80}")
-            for i, (label, value) in enumerate(zip(_ACTION_LABELS, actions)):
+            for i, (label, value) in enumerate(zip(ACTION_LABELS, actions)):
                 logger.info(f"  [{i:2d}] {label:18s}: {value:+.6f}")
             logger.info(f"{'─' * 80}")
             rtc = action.get("rtc_metrics")
@@ -287,32 +288,12 @@ class Args:
     pico4_ori_sensitivity: float = 1.0
 
 
-def main(args: Args) -> None:
-    logger.info(_run_config.describe(args, Args, RUNS_DIR))
+def build_robot_config(args: Args) -> BiFlexivRizon4RTConfig:
+    """Decode the bench recipe with the run tuning merged on top; fails before any connection is made."""
     if args.robot_recipe is None:
         raise SystemExit(
             "No bench selected. Pass --args.robot-recipe <name>, or --args.run <name> "
             f"for a run file that sets it. Recipes: {', '.join(_recipe.available_recipes())}."
-        )
-
-    if args.pico4_intervention and args.rtc_enabled:
-        # RTCActionChunkBroker owns an execution queue + blending; its reset
-        # semantics differ from ActionChunkBroker. A correct RTC handoff needs
-        # a separate design pass — refuse the combo rather than silently doing
-        # the wrong thing.
-        raise SystemExit(
-            "--pico4_intervention is not supported with --rtc_enabled in this release. "
-            "Run without --rtc_enabled, or disable intervention."
-        )
-
-    decoupled_mode = args.action_hz > 0
-    if decoupled_mode and args.pico4_intervention:
-        # DecoupledRuntime spawns an action thread that pops from a queue the
-        # producer keeps filling. Switching control to teleop mid-stream would
-        # require draining the queue race-free across three threads — defer.
-        raise SystemExit(
-            "--pico4_intervention is not supported with --action_hz > 0 in this release. "
-            "Run with --action_hz 0 (synchronous runtime) when intervention is needed."
         )
 
     # Build the robot config before connecting: WebsocketClientPolicy blocks
@@ -335,13 +316,13 @@ def main(args: Args) -> None:
         f"(left={robot_config.left_robot_sn}, right={robot_config.right_robot_sn}, "
         f"gripper={robot_config.gripper.type if robot_config.gripper else None})"
     )
+    return robot_config
 
-    ws_client_policy = _websocket_client_policy.WebsocketClientPolicy(
-        host=args.host,
-        port=args.port,
-    )
-    logger.info(f"Server metadata: {ws_client_policy.get_server_metadata()}")
 
+def connect_environment(
+    args: Args, robot_config: BiFlexivRizon4RTConfig
+) -> tuple[_env.BiFlexivRizon4RTEnvironment, _environment.Environment]:
+    """Connect the arms; returns the real environment and the one actions go through (dry-run aware)."""
     base_environment = _env.BiFlexivRizon4RTEnvironment(
         robot_config=robot_config,
         render_height=args.render_height,
@@ -354,6 +335,40 @@ def main(args: Args) -> None:
         environment = DryRunEnvironmentWrapper(base_environment)
     else:
         environment = base_environment
+    return base_environment, environment
+
+
+def main(args: Args) -> None:
+    logger.info(_run_config.describe(args, Args, RUNS_DIR))
+    if args.pico4_intervention and args.rtc_enabled:
+        # RTCActionChunkBroker owns an execution queue + blending; its reset
+        # semantics differ from ActionChunkBroker. A correct RTC handoff needs
+        # a separate design pass — refuse the combo rather than silently doing
+        # the wrong thing.
+        raise SystemExit(
+            "--pico4_intervention is not supported with --rtc_enabled in this release. "
+            "Run without --rtc_enabled, or disable intervention."
+        )
+
+    decoupled_mode = args.action_hz > 0
+    if decoupled_mode and args.pico4_intervention:
+        # DecoupledRuntime spawns an action thread that pops from a queue the
+        # producer keeps filling. Switching control to teleop mid-stream would
+        # require draining the queue race-free across three threads — defer.
+        raise SystemExit(
+            "--pico4_intervention is not supported with --action_hz > 0 in this release. "
+            "Run with --action_hz 0 (synchronous runtime) when intervention is needed."
+        )
+
+    robot_config = build_robot_config(args)
+
+    ws_client_policy = _websocket_client_policy.WebsocketClientPolicy(
+        host=args.host,
+        port=args.port,
+    )
+    logger.info(f"Server metadata: {ws_client_policy.get_server_metadata()}")
+
+    base_environment, environment = connect_environment(args, robot_config)
 
     subscribers = []
     if args.record:
