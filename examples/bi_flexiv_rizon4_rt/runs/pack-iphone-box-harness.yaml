@@ -1,0 +1,17 @@
+# iPhone box packing driven by a coding agent over MCP (harness), bench 05.
+#   python -m examples.bi_flexiv_rizon4_rt.harness --args.run pack-iphone-box-harness --args.transport stdio
+#
+# Same bench, start pose and policy server as pack-iphone-box. RTC is off because
+# harness.py drives chunks itself; with no prefix the training-time-RTC policy
+# samples each chunk as a first inference. Agents that omit `prompt` get the
+# config's default_prompt from the server.
+
+robot_recipe: forward-05-taccap-tilt
+
+# Policy server: xense-infer-03, reached over the wired LAN (enp129s0).
+host: 192.168.200.11
+port: 8000
+
+inner_control_hz: 1000
+interpolate_cmds: true
+rtc_enabled: false

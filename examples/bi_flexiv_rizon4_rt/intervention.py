@@ -41,7 +41,7 @@ logger = get_logger("Pico4Intervention")
 
 
 # Packing order for the 20D action vector consumed by real_env.step.
-# Mirrors _ACTION_LABELS in examples/bi_flexiv_rizon4_rt/main.py and the
+# Mirrors ACTION_LABELS in examples/bi_flexiv_rizon4_rt/main.py and the
 # dict packing in examples/bi_flexiv_rizon4_rt/real_env.py.
 _ACTION_KEYS_IN_ORDER: tuple[str, ...] = (
     "left_tcp.x",
