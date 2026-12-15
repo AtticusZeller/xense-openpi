@@ -20,7 +20,7 @@ MCP harness that lets a coding agent observe a Xense robot, query an OpenPI poli
 | `src/xense_harness/server/` | `create_server` MCP tools (`tools.py`); `serve`, `stdout_to_stderr`, `Transport` (`transport.py`) |
 | `tests/` | Offline suites on `fakes.py`; stdio protocol tests spawn `noisy_stdio_server.py` |
 | `scripts/` | `check-all.sh` gate runner, `check-docs.sh` doc length check |
-| `../../examples/bi_flexiv_rizon4_rt/agent_main.py` | BiFlexiv composition root; reuses `main.py` recipe and run loading |
+| `../../examples/bi_flexiv_rizon4_rt/harness.py` | BiFlexiv composition root; reuses `main.py` recipe and run loading |
 
 ## Gate Commands
 
@@ -34,7 +34,7 @@ Run from the xense-openpi repository root.
 
 ## Workflow Hooks
 
-- Run `uv run --package xense-harness pre-commit install` once per checkout; the hooks are scoped to this package and `agent_main.py`.
+- Run `uv run --package xense-harness pre-commit install` once per checkout; the hooks are scoped to this package and `harness.py`.
 - Use `ship-issue` for confirmed changes, `verify-pr` for review, and `repo-docs` for README/AGENTS edits. Report offline and real-robot evidence separately.
 
 ## Enforcement

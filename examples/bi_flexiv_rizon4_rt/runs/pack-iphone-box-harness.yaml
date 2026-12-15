@@ -1,8 +1,8 @@
-# iPhone box packing driven by a coding agent over MCP (agent_main), bench 05.
-#   python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent --args.transport stdio
+# iPhone box packing driven by a coding agent over MCP (harness), bench 05.
+#   python -m examples.bi_flexiv_rizon4_rt.harness --args.run pack-iphone-box-harness --args.transport stdio
 #
 # Same bench, start pose and policy server as pack-iphone-box. RTC is off because
-# agent_main drives chunks itself; with no prefix the training-time-RTC policy
+# harness.py drives chunks itself; with no prefix the training-time-RTC policy
 # samples each chunk as a first inference. Agents that omit `prompt` get the
 # config's default_prompt from the server.
 

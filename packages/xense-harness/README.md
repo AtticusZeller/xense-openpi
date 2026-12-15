@@ -4,7 +4,7 @@ MCP server that lets a coding agent (Claude Code, Codex, ...) drive a real Xense
 policy: read observations, query action chunks with its own prompts, and execute them.
 
 It wraps any `xense_client` `Environment` + `BasePolicy`, so each robot needs only a small entry point.
-The first one is [`examples/bi_flexiv_rizon4_rt/agent_main.py`](../../examples/bi_flexiv_rizon4_rt/agent_main.py).
+The first one is [`examples/bi_flexiv_rizon4_rt/harness.py`](../../examples/bi_flexiv_rizon4_rt/harness.py).
 
 ## Install
 
@@ -24,13 +24,13 @@ so the robot connects when the agent session starts and homes when it ends:
   "mcpServers": {
     "xense-robot": {
       "command": "ssh",
-      "args": ["<robot-host>", "cd <xense-openpi> && conda run --no-capture-output -n <env> python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent --args.transport stdio"]
+      "args": ["<robot-host>", "cd <xense-openpi> && conda run --no-capture-output -n <env> python -m examples.bi_flexiv_rizon4_rt.harness --args.run pack-iphone-box-harness --args.transport stdio"]
     }
   }
 }
 ```
 
-`pack-iphone-box-agent` selects bench 05 with recipe `forward-05-taccap-tilt` (tilted TacCap start pose)
+`pack-iphone-box-harness` selects bench 05 with recipe `forward-05-taccap-tilt` (tilted TacCap start pose)
 and the policy server on xense-infer-03. Add `--args.dry-run true` for a first run: policy actions are
 printed instead of executed, but connecting and `reset_robot` still move the arms to the start pose.
 
@@ -53,13 +53,13 @@ printed instead of executed, but connecting and `reset_robot` still move the arm
   or wrong-shape actions fail the job before reaching the driver.
 - Each session writes `obs/<obs_id>/`, `chunks/<chunk_id>.npz`, and `events.jsonl` under
   `--args.workspace-root` (default `~/xense-harness-workspace/<timestamp>/`) on the robot host.
-- `agent_main` accepts the same `--args.run` / `--args.robot-recipe` files as `main.py` and rejects RTC,
+- `harness.py` accepts the same `--args.run` / `--args.robot-recipe` files as `main.py` and rejects RTC,
   decoupled runtime, Pico4 intervention, recording, and subscribe.
 
 ### Long-lived server (streamable-http)
 
 ```bash
-python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent \
+python -m examples.bi_flexiv_rizon4_rt.harness --args.run pack-iphone-box-harness \
     --args.transport streamable-http --args.mcp-host 0.0.0.0 --args.mcp-port 8765
 claude mcp add --transport http xense-robot http://<robot-host>:8765/mcp
 ```

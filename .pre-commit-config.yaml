@@ -3,7 +3,7 @@ repos:
     rev: v0.8.0
     hooks:
       - id: no-comments
-        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/agent_main\.py$)
+        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/harness\.py$)
   - repo: local
     hooks:
       - id: xense-harness-docs
@@ -15,8 +15,8 @@ repos:
       - id: xense-harness-ruff
         name: xense-harness ruff lint and format
         language: system
-        entry: bash -c 'cd packages/xense-harness && uv run --package xense-harness ruff check . && uv run --package xense-harness ruff format --check .'
-        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/agent_main\.py$)
+        entry: bash -c 'p="packages/xense-harness examples/bi_flexiv_rizon4_rt/harness.py"; uv run --package xense-harness ruff check $p && uv run --package xense-harness ruff format --check $p'
+        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/harness\.py$)
         pass_filenames: false
       - id: xense-harness-tach
         name: xense-harness module and third-party boundaries
