@@ -31,7 +31,7 @@ class Observation:
 class ActionChunk:
     chunk_id: str
     obs_id: str
-    prompt: str
+    prompt: str | None
     actions: np.ndarray
     infer_ms: float
 
@@ -140,13 +140,13 @@ class RobotSession:
                 raise SessionError(f"Unknown observation {obs_id!r}; call get_observation first")
             return self._observations[key]
 
-    def infer(self, prompt: str, obs_id: str | None = None) -> ActionChunk:
-        if not prompt.strip():
-            raise SessionError("prompt must be non-empty")
+    def infer(self, prompt: str | None, obs_id: str | None = None) -> ActionChunk:
+        _check_prompt(prompt)
         obs = self.observation(obs_id)
+        request = dict(obs.payload) if prompt is None else {**obs.payload, "prompt": prompt}
         start = time.perf_counter()
         with self._policy_lock:
-            result = self._policy.infer({**obs.payload, "prompt": prompt})
+            result = self._policy.infer(request)
         infer_ms = (time.perf_counter() - start) * 1000
         actions = np.asarray(result["actions"], dtype=np.float32)
         if actions.ndim != 2 or actions.shape[1] != self.action_dim:
@@ -187,9 +187,8 @@ class RobotSession:
         self._spawn(job, lambda step: chunk.actions[step])
         return job
 
-    def run_policy(self, prompt: str, *, hz: float, max_steps: int, replan_steps: int | None = None) -> Job:
-        if not prompt.strip():
-            raise SessionError("prompt must be non-empty")
+    def run_policy(self, prompt: str | None, *, hz: float, max_steps: int, replan_steps: int | None = None) -> Job:
+        _check_prompt(prompt)
         if replan_steps is not None and replan_steps < 1:
             raise SessionError("replan_steps must be >= 1")
         with self._state_lock:
@@ -305,6 +304,11 @@ class RobotSession:
         if not np.all(np.isfinite(action)):
             raise SessionError("Refusing to execute an action containing NaN or Inf")
         self._env.apply_action({"actions": action})
+
+
+def _check_prompt(prompt: str | None) -> None:
+    if prompt is not None and not prompt.strip():
+        raise SessionError("prompt must be non-empty; omit it to use the policy server's default prompt")
 
 
 def _viewable_images(payload: dict[str, Any]) -> dict[str, np.ndarray]:

@@ -25,10 +25,12 @@ Controls a real robot through a VLA policy. Every motion is physical and irrever
 
 Typical loop:
 1. get_observation: look at the cameras and the state.
-2. Choose a short, concrete task prompt in the language the policy was trained on.
-3. run_policy(prompt, max_steps): the policy runs closed-loop on the robot for that subtask.
+2. Pick the prompt. Omitting `prompt` lets the policy server inject the default prompt the model was
+   trained with, which is the safest choice; a custom prompt is only useful if the model was trained
+   on comparable task strings.
+3. run_policy(max_steps, prompt?): the policy runs closed-loop on the robot for that subtask.
    Use job_status(wait_s=...) to wait, then get_observation to judge the result.
-For step-by-step inspection: infer_action_chunk(prompt) -> inspect the summary -> execute_action_chunk(chunk_id).
+For step-by-step inspection: infer_action_chunk(prompt?) -> inspect the summary -> execute_action_chunk(chunk_id).
 A chunk can only execute if its observation was taken after the robot last moved.
 
 Call stop immediately if anything looks unsafe. reset_robot moves both arms to the start pose.
@@ -105,8 +107,9 @@ def create_server(
 
     @server.tool()
     @_reported
-    def infer_action_chunk(prompt: str, obs_id: str | None = None) -> dict[str, Any]:
-        """Query the policy for one action chunk from an observation (latest if obs_id is omitted). Does not move the robot."""
+    def infer_action_chunk(prompt: str | None = None, obs_id: str | None = None) -> dict[str, Any]:
+        """Query the policy for one action chunk from an observation (latest if obs_id is omitted).
+        Omit `prompt` to use the server's default prompt. Does not move the robot."""
         return _chunk_summary(session, session.infer(prompt, obs_id))
 
     @server.tool()
@@ -117,9 +120,12 @@ def create_server(
 
     @server.tool()
     @_reported
-    def run_policy(prompt: str, max_steps: int, hz: float = 30.0, replan_steps: int | None = None) -> dict[str, Any]:
+    def run_policy(
+        max_steps: int, prompt: str | None = None, hz: float = 30.0, replan_steps: int | None = None
+    ) -> dict[str, Any]:
         """Run the policy closed-loop for up to `max_steps` actions in the background, re-observing and
-        re-inferring after `replan_steps` actions (default: whole chunk). Returns the job."""
+        re-inferring after `replan_steps` actions (default: whole chunk). Omit `prompt` to use the server's
+        default prompt. Returns the job."""
         return session.run_policy(prompt, hz=hz, max_steps=max_steps, replan_steps=replan_steps).summary()
 
     @server.tool()

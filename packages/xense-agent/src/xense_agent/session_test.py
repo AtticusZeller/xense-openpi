@@ -92,6 +92,15 @@ def test_infer_sends_prompt_and_does_not_move(tmp_path):
     assert (session.workspace.root / "chunks" / f"{chunk.chunk_id}.npz").exists()
 
 
+def test_omitted_prompt_defers_to_server_default(tmp_path):
+    session, _, policy = make_session(tmp_path)
+    chunk = session.infer(None, session.observe().obs_id)
+    assert "prompt" not in policy.calls[-1]
+    assert chunk.prompt is None
+    with pytest.raises(SessionError, match="omit it"):
+        session.infer("  ")
+
+
 def test_execute_runs_requested_steps(tmp_path):
     session, env, _ = make_session(tmp_path)
     chunk = session.infer("task", session.observe().obs_id)

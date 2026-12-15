@@ -3,10 +3,10 @@
 Reuses main.py's recipe/run files and connection code; the agent decides prompts and when to move.
 
     # stdio: the agent launches this process (locally or through ssh)
-    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run <run> --args.transport stdio
+    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent --args.transport stdio
 
     # streamable-http: a long-lived server the agent connects to at http://<host>:<port>/mcp
-    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run <run> \\
+    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent \\
         --args.transport streamable-http --args.mcp-host 0.0.0.0 --args.mcp-port 8765
 """
 

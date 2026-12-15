@@ -12,12 +12,14 @@ point. The first one is `examples/bi_flexiv_rizon4_rt/agent_main.py`.
 |---|---|---|
 | `session_info` | no | Workspace path, action labels, limits, policy metadata, active job |
 | `get_observation` | no | Labeled state + one JPEG per camera, returns `obs_id` |
-| `infer_action_chunk(prompt, obs_id?)` | no | One policy chunk; summary + `chunk_id` |
+| `infer_action_chunk(prompt?, obs_id?)` | no | One policy chunk; summary + `chunk_id` |
 | `execute_action_chunk(chunk_id, steps?, hz)` | yes | Open-loop execution of a chunk in the background |
-| `run_policy(prompt, max_steps, hz, replan_steps?)` | yes | Closed-loop policy run for one subtask |
+| `run_policy(max_steps, prompt?, hz, replan_steps?)` | yes | Closed-loop policy run for one subtask |
 | `job_status(job_id?, wait_s)` | no | Progress; optionally waits for completion |
 | `stop` | halts | Stops the active job; the arm holds its last target |
 | `reset_robot` | yes | Moves to the recipe start pose |
+
+Omitting `prompt` sends no prompt, so the policy server injects the training config's `default_prompt`.
 
 Safety rules enforced by the session: one motion job at a time; a chunk executes only if its observation
 was taken after the robot last moved and is younger than `max_obs_age_s`; `hz` and step counts are capped;
@@ -35,7 +37,11 @@ pip install -e packages/xense-client -e packages/xense-agent
 ```
 
 The agent CLI accepts the same `--args.run` / `--args.robot-recipe` files as `main.py`. RTC, decoupled
-runtime, Pico4 intervention, recording and subscribe are rejected.
+runtime, Pico4 intervention, recording and subscribe are rejected. For iPhone box packing on bench 05 use
+`--args.run pack-iphone-box-agent` (recipe `forward-05-taccap-tilt`, the tilted TacCap start pose).
+
+Connecting and `reset_robot` move the arms to the recipe start pose even with `--args.dry-run true`;
+dry run only suppresses policy actions.
 
 ### stdio (agent launches the server, here over ssh)
 
@@ -44,7 +50,7 @@ runtime, Pico4 intervention, recording and subscribe are rejected.
   "mcpServers": {
     "xense-robot": {
       "command": "ssh",
-      "args": ["<robot-host>", "cd <xense-openpi> && conda run --no-capture-output -n <env> python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run <run> --args.transport stdio"]
+      "args": ["<robot-host>", "cd <xense-openpi> && conda run --no-capture-output -n <env> python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent --args.transport stdio"]
     }
   }
 }
