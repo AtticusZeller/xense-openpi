@@ -289,7 +289,6 @@ class Args:
 
 
 def build_robot_config(args: Args) -> BiFlexivRizon4RTConfig:
-    """Decode the bench recipe with the run tuning merged on top; fails before any connection is made."""
     if args.robot_recipe is None:
         raise SystemExit(
             "No bench selected. Pass --args.robot-recipe <name>, or --args.run <name> "
@@ -322,7 +321,6 @@ def build_robot_config(args: Args) -> BiFlexivRizon4RTConfig:
 def connect_environment(
     args: Args, robot_config: BiFlexivRizon4RTConfig
 ) -> tuple[_env.BiFlexivRizon4RTEnvironment, _environment.Environment]:
-    """Connect the arms; returns the real environment and the one actions go through (dry-run aware)."""
     base_environment = _env.BiFlexivRizon4RTEnvironment(
         robot_config=robot_config,
         render_height=args.render_height,

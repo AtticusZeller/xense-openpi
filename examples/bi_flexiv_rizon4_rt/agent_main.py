@@ -1,28 +1,16 @@
-"""Expose the BiFlexiv Rizon4 RT robot and the OpenPI policy to a coding agent over MCP.
-
-Reuses main.py's recipe/run files and connection code; the agent decides prompts and when to move.
-
-    # stdio: the agent launches this process (locally or through ssh)
-    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent --args.transport stdio
-
-    # streamable-http: a long-lived server the agent connects to at http://<host>:<port>/mcp
-    python -m examples.bi_flexiv_rizon4_rt.agent_main --args.run pack-iphone-box-agent \\
-        --args.transport streamable-http --args.mcp-host 0.0.0.0 --args.mcp-port 8765
-"""
-
 import contextlib
 from dataclasses import dataclass
 import logging
 from pathlib import Path
 
 from lerobot.utils.robot_utils import get_logger
-from xense_agent.server import Transport
-from xense_agent.server import create_server
-from xense_agent.server import serve
-from xense_agent.server import stdout_to_stderr
-from xense_agent.session import RobotSession
-from xense_agent.session import SessionLimits
-from xense_agent.workspace import Workspace
+from xense_harness.contracts import SessionLimits
+from xense_harness.server import Transport
+from xense_harness.server import create_server
+from xense_harness.server import serve
+from xense_harness.server import stdout_to_stderr
+from xense_harness.session import RobotSession
+from xense_harness.workspace import Workspace
 from xense_client import websocket_client_policy as _websocket_client_policy
 
 import examples.bi_flexiv_rizon4_rt.main as _main
@@ -36,7 +24,7 @@ class AgentArgs(_main.Args):
     transport: Transport = "stdio"
     mcp_host: str = "127.0.0.1"
     mcp_port: int = 8765
-    workspace_root: str = "~/xense-agent-workspace"
+    workspace_root: str = "~/xense-harness-workspace"
     max_hz: float = 60.0
     max_job_steps: int = 3000
     max_obs_age_s: float = 10.0

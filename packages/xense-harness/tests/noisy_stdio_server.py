@@ -2,11 +2,12 @@ import os
 import sys
 import tempfile
 
-from xense_agent.server import create_server
-from xense_agent.server import serve
-from xense_agent.server import stdout_to_stderr
-from xense_agent.session_test import FakeEnv
-from xense_agent.session_test import make_session
+from xense_harness.server import create_server
+from xense_harness.server import serve
+from xense_harness.server import stdout_to_stderr
+
+from fakes import FakeEnv
+from fakes import make_session
 
 
 class NoisyEnv(FakeEnv):

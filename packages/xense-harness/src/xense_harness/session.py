@@ -1,6 +1,4 @@
 from collections.abc import Callable, Sequence
-import dataclasses
-import enum
 import itertools
 import threading
 import time
@@ -10,72 +8,14 @@ import numpy as np
 from xense_client import base_policy as _base_policy
 from xense_client.runtime import environment as _environment
 
-from xense_agent.workspace import Workspace
-from xense_agent.workspace import encode_jpeg
-
-
-class SessionError(RuntimeError):
-    pass
-
-
-@dataclasses.dataclass(frozen=True)
-class Observation:
-    obs_id: str
-    timestamp: float
-    state: np.ndarray
-    payload: dict[str, Any]
-    jpegs: dict[str, bytes]
-
-
-@dataclasses.dataclass(frozen=True)
-class ActionChunk:
-    chunk_id: str
-    obs_id: str
-    prompt: str | None
-    actions: np.ndarray
-    infer_ms: float
-
-
-class JobState(enum.StrEnum):
-    RUNNING = "running"
-    DONE = "done"
-    STOPPED = "stopped"
-    FAILED = "failed"
-
-
-@dataclasses.dataclass
-class Job:
-    job_id: str
-    kind: str
-    total_steps: int
-    hz: float
-    prompt: str | None = None
-    steps_done: int = 0
-    chunks_inferred: int = 0
-    state: JobState = JobState.RUNNING
-    error: str | None = None
-    stop_event: threading.Event = dataclasses.field(default_factory=threading.Event)
-    finished: threading.Event = dataclasses.field(default_factory=threading.Event)
-
-    def summary(self) -> dict[str, Any]:
-        return {
-            "job_id": self.job_id,
-            "kind": self.kind,
-            "state": self.state.value,
-            "prompt": self.prompt,
-            "steps_done": self.steps_done,
-            "total_steps": self.total_steps,
-            "chunks_inferred": self.chunks_inferred,
-            "hz": self.hz,
-            "error": self.error,
-        }
-
-
-@dataclasses.dataclass(frozen=True)
-class SessionLimits:
-    max_hz: float = 60.0
-    max_job_steps: int = 3000
-    max_obs_age_s: float = 10.0
+from xense_harness.contracts import ActionChunk
+from xense_harness.contracts import Job
+from xense_harness.contracts import JobState
+from xense_harness.contracts import Observation
+from xense_harness.contracts import SessionError
+from xense_harness.contracts import SessionLimits
+from xense_harness.workspace import Workspace
+from xense_harness.workspace import encode_jpeg
 
 
 class RobotSession:

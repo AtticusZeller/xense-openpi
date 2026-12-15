@@ -1,10 +1,19 @@
 import json
+import os
+from pathlib import Path
 
 import anyio
 from mcp import Client
 
-from xense_agent.server import create_server
-from xense_agent.session_test import make_session
+from xense_harness.server import create_server
+
+from fakes import make_session
+
+NOISY_SERVER = Path(__file__).with_name("noisy_stdio_server.py")
+
+
+def _tests_env() -> dict[str, str]:
+    return {**os.environ, "PYTHONPATH": os.pathsep.join([str(NOISY_SERVER.parent), os.environ.get("PYTHONPATH", "")])}
 
 
 def call(server, *calls):
@@ -51,7 +60,7 @@ def test_stdio_survives_stdout_noise():
 
     from mcp import StdioServerParameters
 
-    params = StdioServerParameters(command=sys.executable, args=["-m", "xense_agent.noisy_stdio_server_test"])
+    params = StdioServerParameters(command=sys.executable, args=[str(NOISY_SERVER)], env=_tests_env())
     obs, _, _, status = call(
         params,
         ("get_observation", {}),
@@ -69,7 +78,8 @@ def test_stdio_stdout_carries_only_json_rpc():
     import sys
 
     process = subprocess.Popen(
-        [sys.executable, "-m", "xense_agent.noisy_stdio_server_test"],
+        [sys.executable, str(NOISY_SERVER)],
+        env=_tests_env(),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

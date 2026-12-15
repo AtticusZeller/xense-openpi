@@ -1,0 +1,26 @@
+repos:
+  - repo: https://github.com/AtticusZeller/no-comments
+    rev: v0.8.0
+    hooks:
+      - id: no-comments
+        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/agent_main\.py$)
+  - repo: local
+    hooks:
+      - id: xense-harness-docs
+        name: xense-harness README and AGENTS length
+        language: system
+        entry: bash -c 'cd packages/xense-harness && bash scripts/check-docs.sh --staged --readme-only --agents'
+        files: ^packages/xense-harness/(README\.md|AGENTS\.md|scripts/check-docs\.sh)$
+        pass_filenames: false
+      - id: xense-harness-ruff
+        name: xense-harness ruff lint and format
+        language: system
+        entry: bash -c 'cd packages/xense-harness && uv run --package xense-harness ruff check . && uv run --package xense-harness ruff format --check .'
+        files: ^(packages/xense-harness/|examples/bi_flexiv_rizon4_rt/agent_main\.py$)
+        pass_filenames: false
+      - id: xense-harness-tach
+        name: xense-harness module and third-party boundaries
+        language: system
+        entry: bash -c 'cd packages/xense-harness && uv run --package xense-harness tach check && uv run --package xense-harness tach check-external'
+        files: ^packages/xense-harness/(src/|tach\.toml$|pyproject\.toml$)
+        pass_filenames: false

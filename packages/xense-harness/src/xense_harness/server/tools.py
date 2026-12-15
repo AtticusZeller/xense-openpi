@@ -1,22 +1,17 @@
-from collections.abc import Callable, Iterator
-import contextlib
+from collections.abc import Callable
 import functools
 import json
 import logging
-import os
-import sys
-from typing import Any, Literal
+from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.utilities.types import Image
 import numpy as np
 
-from xense_agent.session import ActionChunk
-from xense_agent.session import RobotSession
-from xense_agent.session import SessionError
-
-Transport = Literal["stdio", "streamable-http"]
+from xense_harness.contracts import ActionChunk
+from xense_harness.contracts import SessionError
+from xense_harness.session import RobotSession
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +71,9 @@ def create_server(
 ) -> MCPServer:
     server = MCPServer(name=name, instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(description="Workspace path, action layout, limits, policy server metadata and the active job.")
     @_reported
     def session_info() -> dict[str, Any]:
-        """Workspace path, action layout, limits, policy server metadata and the active job."""
         active = session.active_job()
         return {
             "workspace": str(session.workspace.root),
@@ -91,10 +85,12 @@ def create_server(
             "active_job": active.summary() if active else None,
         }
 
-    @server.tool(structured_output=False)
+    @server.tool(
+        structured_output=False,
+        description="Read cameras and robot state now. Returns obs_id, the labeled state and one JPEG per camera.",
+    )
     @_reported
     def get_observation(cameras: list[str] | None = None) -> list[Any]:
-        """Read cameras and robot state now. Returns obs_id, the labeled state and one JPEG per camera."""
         obs = session.observe()
         selected = {c: data for c, data in obs.jpegs.items() if cameras is None or c in cameras}
         header = {
@@ -105,69 +101,48 @@ def create_server(
         }
         return [json.dumps(header), *(Image(data=data, format="jpeg") for data in selected.values())]
 
-    @server.tool()
+    @server.tool(
+        description="Query the policy for one action chunk from an observation (latest if obs_id is omitted). Omit `prompt` to use the server's default prompt. Does not move the robot."
+    )
     @_reported
     def infer_action_chunk(prompt: str | None = None, obs_id: str | None = None) -> dict[str, Any]:
-        """Query the policy for one action chunk from an observation (latest if obs_id is omitted).
-        Omit `prompt` to use the server's default prompt. Does not move the robot."""
         return _chunk_summary(session, session.infer(prompt, obs_id))
 
-    @server.tool()
+    @server.tool(
+        description="Execute the first `steps` actions of a chunk open-loop at `hz` in the background. Returns the job."
+    )
     @_reported
     def execute_action_chunk(chunk_id: str, steps: int | None = None, hz: float = 30.0) -> dict[str, Any]:
-        """Execute the first `steps` actions of a chunk open-loop at `hz` in the background. Returns the job."""
         return session.execute(chunk_id, hz=hz, steps=steps).summary()
 
-    @server.tool()
+    @server.tool(
+        description="Run the policy closed-loop for up to `max_steps` actions in the background, re-observing and re-inferring after `replan_steps` actions (default: whole chunk). Omit `prompt` to use the server's default prompt. Returns the job."
+    )
     @_reported
     def run_policy(
         max_steps: int, prompt: str | None = None, hz: float = 30.0, replan_steps: int | None = None
     ) -> dict[str, Any]:
-        """Run the policy closed-loop for up to `max_steps` actions in the background, re-observing and
-        re-inferring after `replan_steps` actions (default: whole chunk). Omit `prompt` to use the server's
-        default prompt. Returns the job."""
         return session.run_policy(prompt, hz=hz, max_steps=max_steps, replan_steps=replan_steps).summary()
 
-    @server.tool()
+    @server.tool(
+        description="Status of a job (latest if omitted). Blocks up to `wait_s` (max 60) seconds for it to finish."
+    )
     @_reported
     def job_status(job_id: str | None = None, wait_s: float = 0.0) -> dict[str, Any]:
-        """Status of a job (latest if omitted). Blocks up to `wait_s` (max 60) seconds for it to finish."""
         job = session.job(job_id)
         job.finished.wait(min(max(wait_s, 0.0), 60.0))
         return job.summary()
 
-    @server.tool()
+    @server.tool(description="Stop the active job immediately. The robot holds its last commanded pose.")
     @_reported
     def stop() -> dict[str, Any]:
-        """Stop the active job immediately. The robot holds its last commanded pose."""
         job = session.stop()
         return {"stopped": job.summary() if job else None}
 
-    @server.tool()
+    @server.tool(description="Stop any job and move both arms to the recipe start pose (blocking).")
     @_reported
     def reset_robot() -> dict[str, Any]:
-        """Stop any job and move both arms to the recipe start pose (blocking)."""
         session.reset()
         return {"reset": True}
 
     return server
-
-
-@contextlib.contextmanager
-def stdout_to_stderr() -> Iterator[None]:
-    sys.stdout.flush()
-    saved = os.dup(1)
-    os.dup2(2, 1)
-    try:
-        yield
-    finally:
-        sys.stdout.flush()
-        os.dup2(saved, 1)
-        os.close(saved)
-
-
-def serve(server: MCPServer, transport: Transport, *, host: str = "127.0.0.1", port: int = 8765) -> None:
-    if transport == "stdio":
-        server.run("stdio")
-    else:
-        server.run("streamable-http", host=host, port=port)
